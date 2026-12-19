@@ -1,0 +1,5 @@
+drug1,drug2,strain,p_antagonism,p_synergy,prediction
+Amoxicillin,Oxacillin,E. coli BW25113,0.06543519,0.93456483,synergy
+Tobramycin,Tigecycline,E. coli BW25113,0.78940088,0.21059906,antagonism
+Amikacin,Cefotaxime,E. coli iAi1,0.24686933,0.75313073,synergy
+Oxacillin,Amoxicillin,E. coli BW25113,0.06543519,0.93456483,synergy
