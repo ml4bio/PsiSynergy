@@ -35,3 +35,46 @@ python predict.py --features custom.npz --input pairs.csv --output outputs/custo
 ```
 
 Each `drug1` and `drug2` value in `pairs.csv` must match an entry in the replacement table. To use a different compatible checkpoint, add `--model path/to/model.safetensors`. The loader requires the complete binary Transformer state dictionary.
+
+## Building a bundle from raw inputs
+
+`encode_features.py` writes an archive with the layout above. Each side can be
+computed or copied from an existing bundle.
+
+```bash
+# New compounds against the six published strains
+python encode_features.py --drugs my_drugs.csv \
+    --kpgt-root /path/to/KPGT --kpgt-checkpoint /path/to/base.pth \
+    --reuse-strains assets/inference/features.npz --output custom.npz
+
+# A new strain alongside the published drugs
+python encode_features.py --reuse-drugs assets/inference/features.npz \
+    --strains my_strains.csv --output custom.npz
+```
+
+`my_drugs.csv` has `name` and `smiles`. `my_strains.csv` has `name`, `genome`
+and `orfs`, naming a genome FASTA and a FASTA of predicted ORFs.
+
+| Feature | How it is computed | Cost |
+| --- | --- | --- |
+| `kmer` | Canonical 5-mer counts over the genome. A k-mer and its reverse complement share one column; positions outside A, C, G and T are skipped. | Seconds |
+| `evo` | Every ORF is truncated to 2,500 bases and scored with Evo 1 8k. The 128 ORFs with the highest mean log-probability are embedded and mean-pooled over position. | GPU-hours per strain |
+| `kpgt` | RDKit canonical SMILES, then the KPGT base model. | Minutes |
+
+Evo and KPGT are not installed by `environment.yml`. Install
+[evo-model](https://github.com/evo-design/evo) for strains and check out
+[KPGT](https://github.com/lihan97/KPGT) for drugs.
+
+KPGT's own dependencies are particular, and a current environment needs three
+adjustments, all confirmed against a clean install:
+
+- **DGL 1.x, not 2.x.** DGL 2 loads a `graphbolt` shared library built for one
+  exact PyTorch version, and the generic wheel does not carry it. `dgl==1.1.3`
+  has no such dependency.
+- **`torchdata==0.7.1`.** DGL imports `torchdata.datapipes`, which later
+  releases removed.
+- **SciPy below 1.11, or a shim.** KPGT's descriptor normalization refers to
+  `scipy.stats.gilbrat`, which SciPy renamed to `gibrat`. On a newer SciPy,
+  set `scipy.stats.gilbrat = scipy.stats.gibrat` before importing KPGT.
+
+`dgllife` and `pandas_flavor` are also required and are not listed by KPGT.

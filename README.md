@@ -45,7 +45,14 @@ python predict.py --input examples/pairs.csv --output outputs/predictions.csv --
 
 The output keeps the input rows and adds `p_antagonism`, `p_synergy` and `prediction`. See [expected output](examples/expected.csv).
 
-Names are case-sensitive. To use other drugs or strains, [supply your own precomputed features](docs/features.md).
+Names are case-sensitive. To score other drugs or strains, build a feature bundle with `encode_features.py`, or [supply one you already have](docs/features.md).
+
+```bash
+python encode_features.py --drugs my_drugs.csv \
+    --kpgt-root /path/to/KPGT --kpgt-checkpoint /path/to/base.pth \
+    --reuse-strains assets/inference/features.npz --output custom.npz
+python predict.py --features custom.npz --input pairs.csv
+```
 
 Two checkpoints are released, both used in the compound-library screen. `model.safetensors` is trained with drug-swap augmentation and is the default; `model_noaug.safetensors` is trained without it. Select the second with `--model assets/inference/model_noaug.safetensors`.
 
